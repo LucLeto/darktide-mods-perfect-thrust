@@ -20,7 +20,7 @@ The ring sits around the crosshair. With `Follow crosshair` on (the default) it 
 | Heavy attack available, effects still building | The lit segments turn lime with a brief pulse, and the ring keeps filling |
 | READY - every tracked effect is at its maximum, or, without effects, the attack counts as a heavy attack | Fully green, with a brief pulse |
 | Holding on after READY | Stays green, with one larger white segment travelling clockwise from the top; it completes one turn when the weapon would release the attack on its own |
-| Released, cancelled, weapon switched, downed | Hidden immediately |
+| Released, cancelled into a block, weapon switched, downed | Hidden immediately |
 
 With effects, one ring spans the whole expected charge. With Thrust on a combat axe, for example, a release counts as a heavy attack from 0.35 s and Thrust is capped at 0.90 s, so the ring turns lime a little over a third of the way round and green when it is full. Without effects the ring ends at the heavy attack threshold and turns green there. After READY the ring stays full for as long as you keep charging, with the white marker counting down to the weapon's automatic release; holding longer gains nothing for the tracked effects, but fully charged mechanics such as Unstoppable Force need exactly that release.
 
@@ -35,15 +35,16 @@ Nothing is hard-coded per weapon. When you start charging, the mod looks through
 | Effect | Type | Weapons | Max stacks | Per stack | Counts when |
 | --- | --- | --- | --- | --- | --- |
 | Thrust | Blessing | Bully Clubs, Chainaxes, Cleavers, Combat Axes, Crushers, Duelling Swords, Heavy Swords, Latrine Shovels, Pickaxes, Power Swords, Sapper Shovels, Shock Mauls, Thunder Hammers | 3 | +5 / 10 / 15 / 20 % Strength by blessing tier (Thunder Hammers: +5 / 7.5 / 10 / 12.5 %) | Always |
-| Slow and Steady | Blessing | Cruncher, Pickaxes | 3 | 5 / 6 / 7 / 8 % of max Toughness by blessing tier, replenished when the attack hits | Always |
+| Slow and Steady | Blessing | Cruncher, Mace of the Righteous, Pickaxes | 3 | 5 / 6 / 7 / 8 % of max Toughness by blessing tier, replenished when the attack hits | Always |
 | Crunch! | Ogryn talent | Any Ogryn melee weapon | 4 | +7.5 % damage and +7.5 % stagger (impact) | Always |
 | Windup bonus | Built into the weapon | Crowbar | 3 | +7.5 % Strength | Always |
 | Windup bonus | Built into the weapon | Thunder Hammers | 3 | +12.5 % Strength | Always |
 | Windup bonus | Built into the weapon | Cruncher | 4 | +10 % Strength | Always |
 | Windup bonus | Built into the weapon | Mechanicus Power Sword | 4 | +12.5 % Strength | Only while the weapon special is active |
+| Windup bonus | Built into the weapon | Penitent Eviscerator | 4 | +12.5 % Strength | Only while the weapon special is active, which is when you charge the special attack |
 | Windup bonus | Built into the weapon | Relic Blades | 3 | +8 % heavy melee damage | Only on heavy attacks charged while sprinting |
 
-Blessing, talent and weapon names follow kuli's guides (see [Credits & Sources](#credits--sources)); the built-in windup bonuses are taken from the game's weapon templates. Shield heavy attacks that charge from a block are supported as well.
+Blessing, talent and weapon names follow kuli's guides (see [Credits & Sources](#credits--sources)); the built-in windup bonuses are taken from the game's weapon templates. Names of the Sisters Novitiate weapons added in Darktide 1.14.0 are the game's own English names. Charges that keep blocking while they wind up, as on the shield weapons and the Novitiate Blade, are supported as well.
 
 <details>
 <summary>Buff templates (for modders)</summary>
@@ -59,15 +60,16 @@ The mod picks every buff whose template procs on `on_windup_trigger` and adds st
 | Windup bonus (Thunder Hammers) | `windup_increases_power_default_three_steps_parent` | 3 |
 | Windup bonus (Cruncher) | `windup_increases_power_default_four_steps_parent` | 4 |
 | Windup bonus (Mechanicus Power Sword) | `windup_increases_special_power_default_parent` | 4 |
+| Windup bonus (Penitent Eviscerator) | `chainsword_2h_p2_windup_increases_special_power_default_parent` | 4 |
 | Windup bonus (Relic Blades) | `windup_increases_damage_on_sprint_parent` | 3 |
 
-Weapon templates with a built-in windup bonus: `crowbar_p1_m1`, `thunderhammer_2h_p1_m1/m2`, `ogryn_hammer_2h_p1_m1`, `powersword_p3_m1`, `powersword_2h_p1_m1/m2`. Charging is read from `ActionWindup` and `ActionBlockWindup`.
+Weapon templates with a built-in windup bonus: `crowbar_p1_m1`, `thunderhammer_2h_p1_m1/m2`, `ogryn_hammer_2h_p1_m1`, `powersword_p3_m1`, `powersword_2h_p1_m1/m2`, `chainsword_2h_p2_m1`. Charging is read from `ActionWindup` and `ActionBlockWindup`.
 
-When a charge starts, each buff's own proc conditions are checked the way `ProcBuff` does for the `on_windup_trigger` event - `conditional_proc_func`, then `specific_check_proc_funcs.on_windup_trigger` or else `check_proc_func`, with the windup's `action_settings` as the event parameter. Of today's effects, only two have a condition beyond the weapon being wielded: the Relic Blades' bonus needs a sprint windup (`is_sprint_windup`) while sprinting, and the Mechanicus Power Sword's bonus needs the weapon special to be active.
+When a charge starts, each buff's own proc conditions are checked the way `ProcBuff` does for the `on_windup_trigger` event - `conditional_proc_func`, then `specific_check_proc_funcs.on_windup_trigger` or else `check_proc_func`, with the windup's `action_settings` as the event parameter. Of today's effects, only three have a condition beyond the weapon being wielded: the Relic Blades' bonus needs a sprint windup (`is_sprint_windup`) while sprinting, and the bonuses of the Mechanicus Power Sword and the Penitent Eviscerator need the weapon special to be active. The Penitent Eviscerator's special windups switch the special on themselves (`activate_special_during_windup`) before the mod checks the condition, so those charges count and its normal heavy attacks do not.
 
 </details>
 
-Conditional effects are checked when you start charging: an effect whose condition is not met at that moment - the Relic Blades' sprint-only bonus on a heavy attack charged without sprinting, the Mechanicus Power Sword's bonus with the special off - cannot stack during this charge and is left out. If no other effect is active, the ring follows the [heavy attack threshold](#heavy-attack-threshold) alone. An effect that is kept only counts for READY once it has actually started stacking during the current charge. Stacks left over from the previous attack are ignored until the game has cleared them.
+Conditional effects are checked when you start charging: an effect whose condition is not met at that moment - the Relic Blades' sprint-only bonus on a heavy attack charged without sprinting, the bonus of the Mechanicus Power Sword or the Penitent Eviscerator with the special off - cannot stack during this charge and is left out. If no other effect is active, the ring follows the [heavy attack threshold](#heavy-attack-threshold) alone. An effect that is kept only counts for READY once it has actually started stacking during the current charge. Stacks left over from the previous attack are ignored until the game has cleared them.
 
 ### How the stacks build
 
@@ -98,7 +100,7 @@ With effects, the ring spans the expected charge up to the slowest effect's cap,
 
 ## Auto-release marker
 
-A held heavy attack ends in one of two ways: you let go, or the weapon releases it on its own once you have held it long enough. The game counts an attack as fully charged only in the second case, and some blessings only work then - **Unstoppable Force**, for example, gives fully charged heavy attacks infinite cleave. With `Show auto-release clock marker` on (the default), the ring shows how long that still takes, without giving up READY:
+A held heavy attack ends in one of two ways: you let go, or the weapon releases it on its own once you have held it long enough. The game counts an attack as fully charged only in the second case, and some blessings only work then - **Unstoppable Force** (Cleavers, Crowbar, Cruncher, Mace of the Righteous), for example, gives fully charged heavy attacks infinite cleave. With `Show auto-release clock marker` on (the default), the ring shows how long that still takes, without giving up READY:
 
 * **READY** - the ring is fully green, as before, with its brief pulse.
 * **Holding on** - all segments stay green except one white segment, drawn larger than the others so it stands out in a fight (twice their size by default, see `Auto-release marker size`), which starts at the top and travels clockwise like the hand of a clock. Each segment it leaves turns green and small again.
@@ -106,7 +108,7 @@ A held heavy attack ends in one of two ways: you let go, or the weapon releases 
 
 With Thrust on a combat axe, for example, READY comes at 0.90 s and the weapon releases the attack on its own at 1.35 s, so the hand takes 0.45 s for its turn.
 
-The time is read from the game for each charge, never hard-coded. After its hold time (see [Heavy attack threshold](#heavy-attack-threshold)) the weapon's heavy attack input waits for you to let go - for 1 s on most weapons and for longer on a few, such as 1.6 s on the Cruncher - and once that window has passed, the game completes the input on its own. The mod reads when the game's input handling started that window, so a hold that began during the previous swing counts too. The hand moves with the game's own fixed-step clock rather than with your frame rate: at short intervals it can skip a segment between steps, but it always arrives on time.
+The time is read from the game for each charge, never hard-coded. After its hold time (see [Heavy attack threshold](#heavy-attack-threshold)) the weapon's heavy attack input waits for you to let go - for 1 s on most weapons and for longer on a few, such as 1.6 s on the Cruncher and on the Penitent Eviscerator's special attack, or 2.5 s on the Novitiate Blade - and once that window has passed, the game completes the input on its own. The mod reads when the game's input handling started that window, so a hold that began during the previous swing counts too. The hand moves with the game's own fixed-step clock rather than with your frame rate: at short intervals it can skip a segment between steps, but it always arrives on time.
 
 * **Letting go ends it.** The marker disappears the moment you release. The green ring stays until the swing begins, as before, unless it was only shown for the marker.
 * **READY timing.** In `Server-confirmed` mode READY can come about one ping later. The marker then starts there and still ends at the automatic release, so it moves a little faster instead of giving you extra time.
@@ -114,6 +116,7 @@ The time is read from the game for each charge, never hard-coded. After its hold
 * **Without charge-dependent effects** the marker starts at READY, the heavy attack threshold. This also works with `Show heavy attack threshold` off: the ring then stays hidden while you charge and only appears at the threshold, green with the marker.
 * **`READY only`** shows the green ring and its marker as usual; only the charging before READY stays hidden.
 * **Melee only.** The aiming ring has no marker.
+* **The charge's own time limit.** Every charge also has a time limit of its own, at least 2 s and always after the automatic release. It only matters if another input ended the heavy attack input during the charge without ending the charge itself. Since Darktide 1.14.0 the weapon then swings at that time limit, but the attack does not count as fully charged; before, the charge was cancelled. The marker has already ended in that case, because it follows the heavy attack input.
 
 Turn `Show auto-release clock marker` off to keep the ring fully green after READY, exactly as in earlier versions.
 
@@ -133,7 +136,7 @@ With `Show aiming blessings` on (the default), the ring is also shown while you 
 | Blessing | Weapons | Max stacks | Per stack | Interval T1 / T2 / T3 / T4 | Full after (T4) |
 | --- | --- | --- | --- | --- | --- |
 | Surgical | Boltguns, Heavy Stubbers, Kickback, Thugshot, Vigilant Autoguns | 10 | +10 % Critical Chance | 0.35 / 0.3 / 0.25 / 0.2 s | 2.0 s |
-| Surgical | Bolt Pistols, Helbore Lasguns, Shotpistol & Shield, Stub Revolvers | 10 | +10 % Critical Chance | 0.45 / 0.4 / 0.35 / 0.3 s | 3.0 s |
+| Surgical | Bolt Pistols, Helbore Lasguns, Shotpistol & Shield, Stakethrower, Stub Revolvers | 10 | +10 % Critical Chance | 0.45 / 0.4 / 0.35 / 0.3 s | 3.0 s |
 | Surgical | Phosphor Blast Pistol | 10 | +10 % Critical Chance | 0.45 / 0.4 / 0.35 / 0.325 s | 3.25 s |
 | Pinpointing Target | Galvanic Rifle | 5 | +1 / 1.5 / 2 / 2.5 % Strength | 0.4 s | 2.0 s |
 | Pinpointing Target | Phosphor Blast Pistol | 5 | +1 / 2 / 3 / 4 % Strength | 0.4 s | 2.0 s |
@@ -260,7 +263,7 @@ With `Show auto-release clock marker` on, a charge also logs when the game is ex
 [Perfect Thrust] input auto-completed=true at 1.38s, predicted 1.37s (+0.02s), next sweep
 ```
 
-The first line is predicted at the start of the charge from the hold time. From READY on, the marker uses the moment the hold actually ended, which the game rounds up to its next fixed step of about 0.02 s, here 1.37 s instead of 1.35 s. `input auto-completed` is the flag the game hands to the following action, `next`; a swing with `true` counts as fully charged, and a release before the automatic one shows `false` with a negative offset. The game completes the input on the first fixed step after the window, so `true` is expected within a fixed step or two (about 0.02 to 0.04 s) of the prediction. A charge whose heavy attack input does not complete on its own, or was already released when the charge started, logs `auto-complete not predicted for <input>` instead. At READY the marker logs `skipped` with the time left when less than 0.1 s remains, and `auto-release marker ended after ...` when you let go before the automatic release. Shield heavy attacks charged from a block write no `input auto-completed` line, as the mod does not hook their end.
+The first line is predicted at the start of the charge from the hold time. From READY on, the marker uses the moment the hold actually ended, which the game rounds up to its next fixed step of about 0.02 s, here 1.37 s instead of 1.35 s. `input auto-completed` is the flag the game hands to the following action, `next`; a swing with `true` counts as fully charged, and a release before the automatic one shows `false` with a negative offset. The game completes the input on the first fixed step after the window, so `true` is expected within a fixed step or two (about 0.02 to 0.04 s) of the prediction. A charge whose heavy attack input does not complete on its own, or was already released when the charge started, logs `auto-complete not predicted for <input>` instead. At READY the marker logs `skipped` with the time left when less than 0.1 s remains, and `auto-release marker ended after ...` when you let go before the automatic release. Charges that keep blocking while they wind up - the shield weapons and the Novitiate Blade - write no `input auto-completed` line, as the mod does not hook their end; their end is logged as `action ended`.
 
 Aiming with `Show aiming blessings` on writes `ADS` lines. The times count from the start of the aim or the last shot, whichever is later; `10 x 0.2s` is the step count and interval of your blessing's tier:
 
@@ -291,7 +294,7 @@ An aim with a weapon that has no aiming blessing logs a single `ADS slot_seconda
 
 ## Credits & Sources
 
-Blessing, talent and weapon names and values are taken from the excellent guides by [kuli](https://steamcommunity.com/id/kulii):
+Blessing, talent and weapon names and values are taken from the excellent guides by [kuli](https://steamcommunity.com/id/kulii); those of the Sisters Novitiate weapons added in Darktide 1.14.0 come from the game files:
 
 * [\[1.13.x\] Melee Weapon Blessings & Mechanics](https://steamcommunity.com/sharedfiles/filedetails/?id=3286161222)
 * [\[1.13.x\] Ogryn Talents & Mechanics](https://steamcommunity.com/sharedfiles/filedetails/?id=3094034467)

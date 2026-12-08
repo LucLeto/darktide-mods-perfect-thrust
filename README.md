@@ -44,7 +44,7 @@ Nothing is hard-coded per weapon. When you start charging, the mod looks through
 | Windup bonus | Built into the weapon | Penitent Eviscerator | 4 | +12.5 % Strength | Only while the weapon special is active, which is when you charge the special attack |
 | Windup bonus | Built into the weapon | Relic Blades | 3 | +8 % heavy melee damage | Only on heavy attacks charged while sprinting |
 
-Blessing, talent and weapon names follow kuli's guides (see [Credits & Sources](#credits--sources)); the built-in windup bonuses are taken from the game's weapon templates. Names of the Sisters Novitiate weapons added in Darktide 1.14.0 are the game's own English names. Charges that keep blocking while they wind up, as on the shield weapons and the Novitiate Blade, are supported as well.
+Blessing, talent and weapon names follow kuli's guides (see [Credits & Sources](#credits--sources)); the built-in windup bonuses are taken from the game's weapon templates. Charges that keep blocking while they wind up, as on the shield weapons and the Novitiate Blade, are supported as well.
 
 <details>
 <summary>Buff templates (for modders)</summary>
@@ -136,7 +136,7 @@ With `Show aiming blessings` on (the default), the ring is also shown while you 
 | Blessing | Weapons | Max stacks | Per stack | Interval T1 / T2 / T3 / T4 | Full after (T4) |
 | --- | --- | --- | --- | --- | --- |
 | Surgical | Boltguns, Heavy Stubbers, Kickback, Thugshot, Vigilant Autoguns | 10 | +10 % Critical Chance | 0.35 / 0.3 / 0.25 / 0.2 s | 2.0 s |
-| Surgical | Bolt Pistols, Helbore Lasguns, Shotpistol & Shield, Stakethrower, Stub Revolvers | 10 | +10 % Critical Chance | 0.45 / 0.4 / 0.35 / 0.3 s | 3.0 s |
+| Surgical | Bolt Pistols, Helbore Lasguns, Stakethrower, Stub Revolvers | 10 | +10 % Critical Chance | 0.45 / 0.4 / 0.35 / 0.3 s | 3.0 s |
 | Surgical | Phosphor Blast Pistol | 10 | +10 % Critical Chance | 0.45 / 0.4 / 0.35 / 0.325 s | 3.25 s |
 | Pinpointing Target | Galvanic Rifle | 5 | +1 / 1.5 / 2 / 2.5 % Strength | 0.4 s | 2.0 s |
 | Pinpointing Target | Phosphor Blast Pistol | 5 | +1 / 2 / 3 / 4 % Strength | 0.4 s | 2.0 s |
@@ -151,7 +151,7 @@ Values are taken from the game's blessing definitions and kuli's guides; the mod
 | Shot fired while still aiming | The ring starts over from empty, as the stacks do, and pulses again at the next READY |
 | Stopped aiming, reloaded, switched weapons, staggered, pushed with the Shotpistol & Shield, downed | Hidden immediately |
 
-* **Both blessings on one weapon** (Phosphor Blast Pistol, Shotpistol & Shield): READY waits for the slower one. With a T4 Surgical and Pinpointing Target on the Phosphor Blast Pistol, Pinpointing Target is full after 2.0 s, but READY comes at 3.25 s.
+* **Both blessings on one weapon** (Phosphor Blast Pistol): READY waits for the slower one. With a T4 Surgical and Pinpointing Target on the Phosphor Blast Pistol, Pinpointing Target is full after 2.0 s, but READY comes at 3.25 s.
 * **Only the weapon in your hands counts.** Blessings of a holstered weapon are ignored, as the game ignores them too.
 * **Melee charges come first.** If you start a melee charge while aiming, such as the Shotpistol & Shield's bash from a raised shield, the ring shows that charge until it ends. The push itself ends the aim and removes the stacks, so a new aim starts from empty.
 * **Its own look.** The aiming ring has its own display mode, size, thickness, position, READY pulse and colors in the `Aiming indicator` settings group, so it can differ from the melee ring - for example larger, or in `READY only` mode while the melee ring shows its progress. By default it looks exactly like the melee ring. It has no heavy attack available or auto-release marker color, as aiming shows neither.
@@ -294,10 +294,10 @@ An aim with a weapon that has no aiming blessing logs a single `ADS slot_seconda
 
 ## Credits & Sources
 
-Blessing, talent and weapon names and values are taken from the excellent guides by [kuli](https://steamcommunity.com/id/kulii); those of the Sisters Novitiate weapons added in Darktide 1.14.0 come from the game files:
+Blessing, talent and weapon names and values are taken from the excellent guides by [kuli](https://steamcommunity.com/id/kulii):
 
-* [\[1.13.x\] Melee Weapon Blessings & Mechanics](https://steamcommunity.com/sharedfiles/filedetails/?id=3286161222)
-* [\[1.13.x\] Ogryn Talents & Mechanics](https://steamcommunity.com/sharedfiles/filedetails/?id=3094034467)
-* [Ranged Weapon Blessings & Mechanics](https://steamcommunity.com/sharedfiles/filedetails/?id=3293278399)
+* [\[1.14.x\] Melee Weapon Blessings & Mechanics](https://steamcommunity.com/sharedfiles/filedetails/?id=3286161222)
+* [\[1.14.x\] Ogryn Talents & Mechanics](https://steamcommunity.com/sharedfiles/filedetails/?id=3094034467)
+* [\[1.14.x\] Ranged Weapon Blessings & Mechanics](https://steamcommunity.com/sharedfiles/filedetails/?id=3293278399)
 
 Tracking of the aiming blessings was requested by [Rymdkapsel](https://next.nexusmods.com/profile/Rymdkapsel) on [Nexus Mods](https://www.nexusmods.com/warhammer40kdarktide/mods/1402?tab=posts).

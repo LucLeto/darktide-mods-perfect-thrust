@@ -28,6 +28,8 @@ In `Progress + READY` mode the ring starts filling as soon as you press attack, 
 
 With `Display` set to `READY only` the ring stays hidden while charging, including the lime phase, and only appears at READY. The white marker then runs on it as usual.
 
+The rings only show your own charges and aims; while you spectate a teammate they stay hidden, and they return once you are rescued or respawn.
+
 ## What it tracks
 
 Nothing is hard-coded per weapon. When you start charging, the mod looks through your active buffs once and picks every effect that gains stacks while a heavy attack is charged. Effects tied to the weapon you are *not* holding are ignored. This covers all of today's effects and any future blessing or talent that works the same way:
@@ -274,7 +276,7 @@ Aiming with `Show aiming blessings` on writes `ADS` lines. The times count from 
 [Perfect Thrust] ADS end (left ADS) after 0.87s, 1 shots, ready=false: weapon_trait_bespoke_bolter_p1_crit_chance_based_on_aim_time 4/10
 ```
 
-An aim with a weapon that has no aiming blessing logs a single `ADS slot_secondary: no aiming blessing` line. The end reason is `left ADS`, `ADS restarted` (a new aim began before the previous end was seen, for example while a Shotpistol & Shield bash held the ring), `weapon switched` or `player unit changed`. A blessing whose interval or step count cannot be read logs `<buff> skipped: its interval or step count could not be resolved`.
+An aim with a weapon that has no aiming blessing logs a single `ADS slot_secondary: no aiming blessing` line. The end reason is `left ADS`, `ADS restarted` (a new aim began before the previous end was seen, for example while a Shotpistol & Shield bash held the ring), `weapon switched`, `player unit changed`, `spectating` (the aim, or a melee charge, was still open when you started watching a teammate after dying) or `timing unavailable` (the aim's start or last shot time could not be read; not expected with the current game). A blessing whose interval or step count cannot be read logs `<buff> skipped: its interval or step count could not be resolved`.
 
 ## Limitations
 

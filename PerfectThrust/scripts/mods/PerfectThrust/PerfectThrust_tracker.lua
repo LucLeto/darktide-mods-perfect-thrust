@@ -30,10 +30,15 @@
 -- effects then tracks the heavy attack threshold even with `show_heavy_threshold` off, as the READY
 -- the marker starts from, but shows the ring only while the marker runs.
 --
+-- A multiplayer client predicts its own actions, and when the server disagrees the game corrects
+-- the windup without starting it again; `on_windup_correction` then tracks it anew from its
+-- corrected start, so the ring stays for windups that started on another step than predicted.
+--
 -- Loaded by `PerfectThrust.lua` through `mod:io_dofile` and stored as `mod._tracker`. The windup
--- hooks there feed `on_windup_start`, `on_windup_update` and `on_windup_finish`, and the HUD
--- element calls `refresh` once per frame while a windup is tracked. All state lives in module
--- locals with preallocated tables, so nothing is allocated per frame.
+-- hooks there feed `on_windup_start`, `on_windup_update`, `on_windup_finish` and
+-- `on_windup_correction`, and the HUD element calls `refresh` once per frame while a windup is
+-- tracked. All state lives in module locals with preallocated tables, so nothing is allocated per
+-- frame.
 -- module: PerfectThrust_tracker
 -- author: LucLeto
 local mod = get_mod("PerfectThrust")
@@ -1100,6 +1105,54 @@ Tracker.on_windup_finish = function (action, reason, data, time_in_action)
     _reset_state()
 end
 
+--- Tracks a windup anew when a server correction started it on another step than predicted.
+-- Called after `ActionWindup.server_correction_occurred` or
+-- `ActionBlockWindup.server_correction_occurred`. When the server's state of the local player
+-- differs from the client's prediction, the game copies the server's components over the
+-- predicted ones, calls `server_correction_occurred` on the action that runs in them, without
+-- `start` and without finishing the action it replaces, and resimulates the fixed steps since.
+-- A windup that the server started on an earlier or later step, or that the client had not started
+-- yet, therefore never reaches `on_windup_start`, and the weapon_action check in `Tracker.refresh`
+-- would drop it for the rest of the attack. Tight attack chains are prone to this: the buffered
+-- input starts the windup on the very step the previous attack allows it, and client and server can
+-- disagree on that step, as after the Penitent Eviscerator's special attack, which saws into the
+-- first enemy it hits and allows no chain until it pulls out. This tracks the corrected windup as
+-- `on_windup_start` does, from its corrected start; the resimulation that follows brings the time
+-- in action and the trigger count up to date before the next refresh. A correction that keeps the
+-- tracked windup and its start changes nothing, and one that leaves the windup is ended by
+-- `Tracker.refresh`.
+-- tab: action windup action instance that runs in the corrected state
+-- string: correction_method `new_action`, `resimulate` or `leave_action`
+Tracker.on_windup_correction = function (action, correction_method)
+    if correction_method == "leave_action" or not action._is_local_unit or not action._is_human_controlled then
+        return
+    end
+
+    local weapon_action_component = action._weapon_action_component
+
+    if not weapon_action_component then
+        return
+    end
+
+    local start_t = weapon_action_component.start_t
+    local action_name = weapon_action_component.current_action_name
+
+    if state.active and state.action == action and state.start_t == start_t and state.action_name == action_name then
+        return
+    end
+
+    if state.active then
+        _debug_finish("server correction")
+        _reset_state()
+    end
+
+    if mod._settings.debug_logging then
+        mod:info(DEBUG_PREFIX .. "windup %s corrected by the server (%s), tracked from its corrected start", tostring(action_name), tostring(correction_method))
+    end
+
+    return Tracker.on_windup_start(action, start_t)
+end
+
 -- ----------------------------------------------------------------------------
 -- Per-frame refresh
 -- ----------------------------------------------------------------------------
@@ -1107,7 +1160,8 @@ end
 --- Updates the tracked effects and returns what the ring should show.
 -- Called by the HUD element every frame while a windup is tracked. Stops tracking first when the
 -- player unit is gone or the weapon_action component no longer runs the tracked windup, which
--- covers a missed finish, a cancel, a weapon switch, death and rollbacks. The unit is checked
+-- covers a missed finish, a cancel, a weapon switch, death and server corrections that leave the
+-- windup; `Tracker.on_windup_correction` tracks a corrected windup anew first. The unit is checked
 -- first, so the cached component of a despawned unit is never read; it keeps the windup's values,
 -- so only `ALIVE` would end such a windup anyway.
 --

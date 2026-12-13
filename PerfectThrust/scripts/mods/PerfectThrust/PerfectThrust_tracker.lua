@@ -32,7 +32,9 @@
 --
 -- A multiplayer client predicts its own actions, and when the server disagrees the game corrects
 -- the windup without starting it again; `on_windup_correction` then tracks it anew from its
--- corrected start, so the ring stays for windups that started on another step than predicted.
+-- corrected start, so the ring stays for windups that started on another step than predicted. A
+-- correction that only puts the player back into the windup the client has just finished is
+-- ignored.
 --
 -- Loaded by `PerfectThrust.lua` through `mod:io_dofile` and stored as `mod._tracker`. The windup
 -- hooks there feed `on_windup_start`, `on_windup_update`, `on_windup_finish` and
@@ -211,6 +213,12 @@ local state = {
     marker_start_t = 0,
     marker_active = false
 }
+
+--- The windup the client itself finished last, by its action and start time, kept after the
+-- tracking state is cleared. A server correction that puts the local player back into exactly this
+-- windup is not tracked again; see `Tracker.on_windup_correction`.
+local finished_action = nil
+local finished_start_t = 0
 
 -- ----------------------------------------------------------------------------
 -- Effect discovery
@@ -1088,7 +1096,7 @@ Tracker.on_windup_update = function (action, time_in_action)
     end
 end
 
---- Stops tracking when the tracked windup finishes.
+--- Stops tracking when the tracked windup finishes, and remembers it as the windup the client left.
 -- Called after `ActionWindup.finish`. `ActionBlockWindup` inherits its finish from `ActionBlock`
 -- and is not hooked; its end is caught by the weapon_action check in `Tracker.refresh`.
 -- tab: action windup action instance
@@ -1099,6 +1107,9 @@ Tracker.on_windup_finish = function (action, reason, data, time_in_action)
     if action ~= state.action then
         return
     end
+
+    finished_action = action
+    finished_start_t = state.start_t
 
     _debug_finish(reason)
     _debug_auto_complete(data, time_in_action)
@@ -1121,6 +1132,12 @@ end
 -- in action and the trigger count up to date before the next refresh. A correction that keeps the
 -- tracked windup and its start changes nothing, and one that leaves the windup is ended by
 -- `Tracker.refresh`.
+--
+-- The most common correction puts the player back into the very windup the client has just
+-- finished for its attack, because the server has not started that attack yet. The resimulation
+-- usually finishes the windup again within the same frame; otherwise the client runs it for a
+-- few more frames while the swing is already shown. Such a windup is not tracked again, so the
+-- ring does not flash back after the swing starts, the same as before corrections were tracked.
 -- tab: action windup action instance that runs in the corrected state
 -- string: correction_method `new_action`, `resimulate` or `leave_action`
 Tracker.on_windup_correction = function (action, correction_method)
@@ -1135,6 +1152,11 @@ Tracker.on_windup_correction = function (action, correction_method)
     end
 
     local start_t = weapon_action_component.start_t
+
+    if action == finished_action and start_t == finished_start_t then
+        return
+    end
+
     local action_name = weapon_action_component.current_action_name
 
     if state.active and state.action == action and state.start_t == start_t and state.action_name == action_name then
@@ -1424,13 +1446,17 @@ Tracker.fill = function ()
     return state.fill
 end
 
---- Stops tracking; used on game state changes, when the mod is enabled or disabled and when the
--- HUD element is created in a HUD whose player is not the local player.
+--- Stops tracking and forgets the finished windup; used on game state changes, when the mod is
+-- enabled or disabled and when the HUD element is created in a HUD whose player is not the local
+-- player.
 -- ?string: reason why a tracked windup ended, for the debug output; omitted, nothing is written
 Tracker.reset = function (reason)
     if reason and state.active then
         _debug_finish(reason)
     end
+
+    finished_action = nil
+    finished_start_t = 0
 
     _reset_state()
 end

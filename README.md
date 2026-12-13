@@ -30,6 +30,8 @@ With `Display` set to `READY only` the ring stays hidden while charging, includi
 
 The rings only show your own charges and aims; while you spectate a teammate they stay hidden, and they return once you are rescued or respawn.
 
+`Ring style` sets how a ring is drawn, separately for the melee and the aiming ring. `Segmented` (the default) draws the 48 small squares described above. `Smooth` draws a continuous band instead, its filled part anti-aliased, which stays easy to read at low resolutions and on low graphics settings: the filled part reaches exactly as far as the charge, the rest of the circle shows the unfilled color, the READY pulse briefly thickens the band, and the auto-release marker is a short tick across it. States, colors, sizes, positions and timing are the same in both styles.
+
 ## What it tracks
 
 Nothing is hard-coded per weapon. When you start charging, the mod looks through your active buffs once and picks every effect that gains stacks while a heavy attack is charged. Effects tied to the weapon you are *not* holding are ignored. This covers all of today's effects and any future blessing or talent that works the same way:
@@ -185,19 +187,20 @@ Every weapon's blessing is a clone of one of two base buff templates in `base_we
 | READY timing | Predicted | Predicted / Server-confirmed |
 | Show heavy attack threshold | On | Shows the ring from the start of every charge and marks the heavy attack threshold |
 | Show auto-release clock marker | On | After READY, one segment travels around the green ring until the weapon would release the attack on its own (see [Auto-release marker](#auto-release-marker)) |
+| Ring style | Segmented | Segmented / Smooth (see [Display](#display)) |
 | Follow crosshair | On | Moves the ring with the crosshair as the game's camera sway shifts it while you charge and move; the offsets then count from the crosshair. With the game's `Camera Sway Intensity` at 0 % the crosshair, and so the ring, stays centred. Off keeps the ring at the screen centre |
 | Ring size | 32 | 12-150 px radius at 1080p |
-| Ring thickness | 3 | 1-10 px per segment at 1080p |
+| Ring thickness | 3 | 1-10 px at 1080p: the size of each segment, or the width of the smooth ring |
 | Horizontal offset | 0 | -960 to 960 px from the screen centre, or from the crosshair with `Follow crosshair` on |
 | Vertical offset | 0 | -540 to 540 px from the screen centre, or from the crosshair with `Follow crosshair` on |
-| READY pulse | On | Briefly enlarges the ring segments at READY and when the lime phase starts |
+| READY pulse | On | Briefly enlarges the ring segments, or thickens the smooth ring, at READY and when the lime phase starts |
 | Unfilled segment color | RGB `70, 82, 86`, alpha `80` (faint grey) | Any color and opacity |
 | Charging progress color | RGB `240, 190, 90`, alpha `235` (amber) | Any color and opacity |
 | Heavy attack available color | RGB `233, 255, 90`, alpha `229` (lime) | Any color and opacity, shown while the effects build after the heavy attack threshold |
 | READY color | RGB `120, 225, 140`, alpha `255` (green) | Any color and opacity |
 | READY pulse color | RGB `120, 225, 140`, alpha `255` (same as READY) | Any color and opacity, shown only during the READY pulse |
-| Auto-release marker color | RGB `255, 255, 255`, alpha `255` (white) | Any color and opacity, used for the one segment of the auto-release marker |
-| Auto-release marker size | 2.0 | 1.0-4.0 times the ring thickness; 1 draws the marker as large as the other segments |
+| Auto-release marker color | RGB `255, 255, 255`, alpha `255` (white) | Any color and opacity, used for the one segment, or the smooth ring's tick, of the auto-release marker |
+| Auto-release marker size | 2.0 | 1.0-4.0 times the ring thickness; 1 draws the marker as large as the other segments, or as long as the smooth ring is wide |
 
 `Aiming indicator` group, for the ring shown while aiming down sights (see [Aiming blessings](#aiming-blessings)):
 
@@ -205,9 +208,10 @@ Every weapon's blessing is a clone of one of two base buff templates in `base_we
 | --- | --- | --- |
 | Show aiming blessings | On | Shows the ring while aiming with Surgical or Pinpointing Target |
 | Display | Progress + READY | Progress + READY / READY only |
+| Ring style | Segmented | Segmented / Smooth, as for the melee ring |
 | Follow crosshair | On | Moves the ring with the crosshair - the point your shots go to - as weapon sway, recoil and camera sway move it; the offsets then count from the crosshair. Like the game's crosshair, it does not follow the weapon model's own bobbing and kick animations, so the sights can drift slightly around it. Off keeps it at the screen centre |
 | Ring size, Ring thickness, Horizontal offset, Vertical offset | 32, 3, 0, 0 | As for the melee ring |
-| READY pulse | On | Briefly enlarges the ring segments at READY |
+| READY pulse | On | Briefly enlarges the ring segments, or thickens the smooth ring, at READY |
 | Unfilled segment color, Aiming progress color, READY color, READY pulse color | As for the melee ring | Any color and opacity |
 
 The two rings are set independently; changing one never changes the other.
@@ -227,6 +231,8 @@ Each ring state has its own color picker with an alpha channel, so color and opa
 `READY pulse color` is used only while the existing READY pulse runs, the 0.25-second enlargement of the segments when READY is first reached; the ring then switches to `READY color` for as long as you keep charging. With `READY pulse` off, the ring turns to `READY color` immediately and the pulse color is never shown. Because the pulse color defaults to the READY color, the pulse only changes the segment size unless you pick a different color. The pulse at the start of the lime phase keeps `Heavy attack available color`.
 
 `Auto-release marker color` paints the single segment of the [auto-release marker](#auto-release-marker) that travels around the READY ring, also while the READY pulse runs. Its size is `Auto-release marker size` times `Ring thickness`, twice the other segments by default. With `Show auto-release clock marker` off it is never shown.
+
+With `Ring style` set to `Smooth` the same colors fill the band instead of the segments: the filled part in the charging, heavy attack available, READY or READY pulse color, the rest of the circle in the unfilled color, and the auto-release marker's tick, as wide as the band and `Auto-release marker size` times as long, in the marker color.
 
 Color changes apply immediately, without reloading. Resetting a color setting restores the default listed above.
 
@@ -291,6 +297,7 @@ An aim with a weapon that has no aiming blessing logs a single `ADS slot_seconda
 * **Ranged charging is not covered.** Plasma guns, force staves and other charged ranged weapons use a separate charge mechanic that the game's own crosshair already displays. Of the ranged blessings, only Surgical and Pinpointing Target, which build stacks over aim time, are tracked.
 * **The Grenadier Gauntlet keeps its stacks briefly after a shot.** Its Pinpointing Target holds the stacks from before the shot for 0.8 s, so the grenade in flight keeps them, and then continues as if it had restarted at the shot. The ring restarts at the shot, which is when the stacks for the next shot start building; READY comes at the same moment as the game's maximum.
 * **Pinpointing Target pauses during a shot's own start.** On the server its stacks freeze from the start of a shot until the shot fires, which on most weapons is the same moment. The ring keeps counting during that short gap and restarts when the shot fires.
+* **The smooth style borrows a game resource.** The filled part of a smooth ring is drawn with the game's own radial bar material, the one the weapon charge counters use, through the HUD's drawing mask, so it keeps your exact colors. The first time a ring is set to `Smooth`, the mod loads that material's small HUD package and keeps it loaded; until it has loaded, and if a game update ever removes the material, the ring is drawn segmented. The drawing mask is shared by everything on screen: another mod drawing masked text where the band is could show through it, and another mod writing to the mask close around the ring could make the ring's fill color appear there.
 * **No Custom HUD integration.** Position the ring with the offset settings.
 * The mod reads a few internal fields of the game's weapon actions and buffs. A game update that renames them disables the ring until the mod is updated; it does not affect gameplay.
 

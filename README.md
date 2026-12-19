@@ -5,7 +5,7 @@ By default the ring also marks the moment a charge counts as a heavy attack: it 
 
 After READY, one enlarged white segment travels once around the green ring until the weapon would release the attack on its own if you keep holding - the fully charged attack that blessings such as **Unstoppable Force** need (see [Auto-release marker](#auto-release-marker)).
 
-The same ring also works while you aim down sights with the ranged blessings **Surgical** and **Pinpointing Target**, which build stacks while aiming: it fills as the stacks build and turns green once they are all at their maximum (see [Aiming blessings](#aiming-blessings)).
+The same ring also works while you aim down sights with the ranged blessings **Surgical** and **Pinpointing Target**, which build stacks while aiming: it fills as the stacks build and turns green once they are all at their maximum (see [Aiming blessings](#aiming-blessings)). With Surgical, a cyan marker shows the point from which your critical chance is already 100 %, often well before all ten stacks (see [100 % critical chance marker](#100--critical-chance-marker)).
 
 The mod is purely visual. It never releases attacks, changes timings, simulates input or alters buffs.
 
@@ -121,7 +121,7 @@ The time is read from the game for each charge, never hard-coded. After its hold
 * **Late READY.** If less than 0.1 s is left at READY, for example with an effect that caps just before the automatic release, there is no marker.
 * **Without charge-dependent effects** the marker starts at READY, the heavy attack threshold. This also works with `Show heavy attack threshold` off: the ring then stays hidden while you charge and only appears at the threshold, green with the marker.
 * **`READY only`** shows the green ring and its marker as usual; only the charging before READY stays hidden.
-* **Melee only.** The aiming ring has no marker.
+* **Melee only.** The aiming ring has no auto-release marker; with Surgical it shows the [100 % critical chance marker](#100--critical-chance-marker) instead.
 * **The charge's own time limit.** Every charge also has a time limit of its own, at least 2 s and always after the automatic release. It only matters if another input ended the heavy attack input during the charge without ending the charge itself. Since Darktide 1.14.0 the weapon then swings at that time limit, but the attack does not count as fully charged; before, the charge was cancelled. The marker has already ended in that case, because it follows the heavy attack input.
 
 Turn `Show auto-release clock marker` off to keep the ring fully green after READY, exactly as in earlier versions.
@@ -141,7 +141,7 @@ With `Show aiming blessings` on (the default), the ring is also shown while you 
 
 | Blessing | Weapons | Max stacks | Per stack | Interval T1 / T2 / T3 / T4 | Full after (T4) |
 | --- | --- | --- | --- | --- | --- |
-| Surgical | Boltguns, Heavy Stubbers, Kickback, Thugshot, Vigilant Autoguns | 10 | +10 % Critical Chance | 0.35 / 0.3 / 0.25 / 0.2 s | 2.0 s |
+| Surgical | Boltguns, Heavy Stubbers (not the Twin-Linked Heavy Stubber), Kickback, Thugshot, Vigilant Autoguns | 10 | +10 % Critical Chance | 0.35 / 0.3 / 0.25 / 0.2 s | 2.0 s |
 | Surgical | Bolt Pistols, Helbore Lasguns, Stakethrower, Stub Revolvers | 10 | +10 % Critical Chance | 0.45 / 0.4 / 0.35 / 0.3 s | 3.0 s |
 | Surgical | Phosphor Blast Pistol | 10 | +10 % Critical Chance | 0.45 / 0.4 / 0.35 / 0.325 s | 3.25 s |
 | Pinpointing Target | Galvanic Rifle | 5 | +1 / 1.5 / 2 / 2.5 % Strength | 0.4 s | 2.0 s |
@@ -160,7 +160,7 @@ Values are taken from the game's blessing definitions and kuli's guides; the mod
 * **Both blessings on one weapon** (Phosphor Blast Pistol): READY waits for the slower one. With a T4 Surgical and Pinpointing Target on the Phosphor Blast Pistol, Pinpointing Target is full after 2.0 s, but READY comes at 3.25 s.
 * **Only the weapon in your hands counts.** Blessings of a holstered weapon are ignored, as the game ignores them too.
 * **Melee charges come first.** If you start a melee charge while aiming, such as the Shotpistol & Shield's bash from a raised shield, the ring shows that charge until it ends. The push itself ends the aim and removes the stacks, so a new aim starts from empty.
-* **Its own look.** The aiming ring has its own display mode, size, thickness, position, READY pulse and colors in the `Aiming indicator` settings group, so it can differ from the melee ring - for example larger, or in `READY only` mode while the melee ring shows its progress. By default it looks exactly like the melee ring. It has no heavy attack available or auto-release marker color, as aiming shows neither.
+* **Its own look.** The aiming ring has its own display mode, size, thickness, position, READY pulse and colors in the `Aiming indicator` settings group, so it can differ from the melee ring - for example larger, or in `READY only` mode while the melee ring shows its progress. By default it looks exactly like the melee ring. It has no heavy attack available or auto-release marker color, as aiming shows neither, but its own [critical chance marker](#100--critical-chance-marker) color and size.
 
 `READY timing` does not apply to aiming. Unlike the melee effects, these blessings have no stack count that the server sends to your client: the game computes their stacks from how long you have been aiming since you started or last fired, using the same aim timer on your client and on the server. The ring follows that timer directly, so it is on time in both solo and multiplayer, with no network delay to wait for.
 
@@ -176,6 +176,71 @@ Every weapon's blessing is a clone of one of two base buff templates in `base_we
 | Pinpointing Target, Grenadier Gauntlet (`weapon_trait_bespoke_ogryn_gauntlet_p1_windup_increases_power`) | clone of `chance_based_on_aim_time` with its own step functions | `stepped_stat_buff` | as Surgical, limited to 0-5 |
 
 `time_lapsed` is `FixedFrame.get_latest_fixed_time()` minus the later of `alternate_fire_component.start_t` and `action_shoot_component.fire_last_t`, and only counts while `alternate_fire_component.is_active`. The interval and step count come from the blessing tier's trait override (`duration_per_stack`, or `duration_per_step` and `num_steps_for_max_stat`) and otherwise from the template. The mod scans your buffs once when an aim starts and then evaluates that formula on your own components each frame; it never calls a buff's step function or writes to a buff.
+
+</details>
+
+### 100 % critical chance marker
+
+Surgical adds critical chance with every stack, but most builds already have some critical chance from their class, weapon, talents and curios, so they reach a guaranteed critical hit before all ten stacks. Stacks after that add nothing. With `Show 100% critical chance marker` on (the default), the aiming ring marks that point. Firing from the marker on gives the same certain critical hit as waiting for READY.
+
+For example, with 40 % critical chance before Surgical, +10 % per stack and a 0.2 s interval:
+
+| Surgical stacks | Aiming time | Critical chance |
+| --- | ---: | ---: |
+| 0/10 | 0.0 s | 40 % |
+| 3/10 | 0.6 s | 70 % |
+| 5/10 | 1.0 s | 90 % |
+| 6/10 | 1.2 s | 100 % |
+| 10/10 | 2.0 s | 100 % |
+
+The marker sits 60 % of the way round the ring, so you can fire 0.8 s before READY without giving up any critical chance. READY itself does not change: it still waits for all blessings, including every Surgical stack.
+
+* **How it looks.** On the segmented ring it is one larger segment (1.5 times the others by default, see `Critical chance marker size`) in the critical chance marker color, cyan by default. The fill has reached it when the segment just before it lights up. That never happens before the critical chance is 100 %, and at most one segment later. On the smooth ring it is a short tick across the band at its exact position. The marker stays on the green READY ring.
+* **At the start of the ring** when you already have 100 % without any Surgical stack, or a buff guarantees your next ranged critical hit.
+* **No marker before READY** means 100 % is not reached earlier: it is only reached with the last stack, or not at all. The marker is also hidden when a buff prevents critical hits, or when critical chance is converted into damage.
+* **It moves with your buffs.** When a buff that adds critical chance starts, ends or changes its stacks while you aim, the marker moves earlier or later, or disappears.
+* **Both blessings on one weapon:** the marker sits on the shared ring, which runs until the slower blessing is full.
+* **`READY only`** keeps the ring hidden until READY, as before; the marker then shows on the READY ring.
+
+What counts is the game's own critical chance for your next aimed shot:
+
+* your class's base critical chance,
+* all critical chance and ranged critical chance from talents, blessings, perks, curios and active buffs, as the game adds them up,
+* and the critical chance modifier of the weapon's aimed shot, which differs between weapons. For example, it is +5 % on Bolters and +5 % to +25 % on Stub Revolvers, depending on the weapon's stats.
+
+The total is capped at 100 % and reduced by critical chance converted into damage. The game then rounds it to whole percent, so a shot from 99.5 % on is always a critical hit. A total of exactly 99.5 % is counted as not reached: whether the game rounds it up depends on the order in which it adds your buffs.
+
+The critical hit of an aimed shot is decided when the shot starts: when you click, or when you release the charge of a Helbore. Like the ring, the marker follows your client's own aim timer.
+
+<details>
+<summary>Calculation (for modders)</summary>
+
+`ActionShoot.start` rolls the critical strike of every aimed shot that is not automatic fire, through `ActionWeaponBase._check_for_critical_strike`. It runs in the same fixed step after `PlayerUnitBuffExtension.fixed_update` has rebuilt the stat buffs, and before the shot writes `fire_last_t`, so Surgical counts with the formula above.
+
+The chance is `CriticalStrike.chance`:
+
+* `clamp(archetype.base_critical_strike_chance + critical_strike_chance + ranged_critical_strike_chance + chance_modifier, 0, 1)`,
+* times `1 - critical_strike_chance_to_damage_convert`.
+
+`CriticalStrike.is_critical_strike` rounds it with `math.round_with_precision(chance, 2)`, and `PseudoRandomDistribution.flip_coin` succeeds without a roll from 1 on. `prevent_critical_strike` gives 0, and `guaranteed_critical_strike` or `guaranteed_ranged_critical_strike` gives 1, in that order.
+
+**Surgical's share.** Each fixed step, the mod reads `stat_buffs()` and takes out Surgical's share: its steps times its value per step. The value per step is read from the buff the way `Buff._calculate_stat_buffs` applies it, as the trait tier's `stat_buffs` value for each crit key of the template's conditional stats, 0.1 on every tier today. That leaves the uncapped chance without Surgical, so a total above 100 % is never distorted. The mod then tries each step from 0 to 10 with the formula above, and the first one from 0.995 + 1e-9 on is the marker's.
+
+**The shot's modifier.** It comes from the built weapon handling template of the aimed shot action (`weapon_extension:_weapon_tweak_template("weapon_handling", ...)`), not from the template active while you idle in ADS. The aimed shot is found from the chain actions of the weapon's `aim` or `block_aiming` actions:
+
+* an action of a `shoot*` kind,
+* or the shot a `charge_ammo` action chains to (Helbore).
+
+If several shots are found, the lowest modifier counts.
+
+**One fixed step late.** In the fixed step in which you start aiming or fire, the aggregate still holds Surgical's steps from before. The marker keeps its position for that step.
+
+**Hidden.** The marker is hidden when:
+
+* the blessing's critical chance can vary per step,
+* its own stack adds a step,
+* a second blessing adds critical chance,
+* or the shot or base chance cannot be read.
 
 </details>
 
@@ -210,11 +275,14 @@ Every weapon's blessing is a clone of one of two base buff templates in `base_we
 | --- | --- | --- |
 | Show aiming blessings | On | Shows the ring while aiming with Surgical or Pinpointing Target |
 | Display | Progress + READY | Progress + READY / READY only |
+| Show 100% critical chance marker | On | While aiming with Surgical, marks the point from which your critical chance is 100 % (see [100 % critical chance marker](#100--critical-chance-marker)) |
 | Ring style | Segmented | Segmented / Smooth, as for the melee ring |
 | Follow crosshair | On | Moves the ring with the crosshair - the point your shots go to - as weapon sway, recoil and camera sway move it; the offsets then count from the crosshair. Like the game's crosshair, it does not follow the weapon model's own bobbing and kick animations, so the sights can drift slightly around it. Off keeps it at the screen centre |
 | Ring size, Ring thickness, Horizontal offset, Vertical offset | 32, 3, 0, 0 | As for the melee ring |
 | READY pulse | On | Briefly enlarges the ring segments, or thickens the smooth ring, at READY |
 | Unfilled segment color, Aiming progress color, READY color, READY pulse color | As for the melee ring | Any color and opacity |
+| Critical chance marker color | RGB `64, 224, 255`, alpha `255` (cyan) | Any color and opacity, used for the marker's segment, or the smooth ring's tick |
+| Critical chance marker size | 1.5 | 1.0-4.0 times the ring thickness; 1 draws the marker as large as the other segments, or as long as the smooth ring is wide |
 
 The two rings are set independently; changing one never changes the other.
 
@@ -284,6 +352,22 @@ Aiming with `Show aiming blessings` on writes `ADS` lines. The times count from 
 [Perfect Thrust] ADS end (left ADS) after 0.87s, 1 shots, ready=false: weapon_trait_bespoke_bolter_p1_crit_chance_based_on_aim_time 4/10
 ```
 
+With Surgical and `Show 100% critical chance marker` on, `ADS crit` lines add the marker. The first line shows what the aim resolved: Surgical's critical chance per stack, the aimed shot action and its modifier, and your class's base chance. The next line appears whenever the marker's stack changes, with the stats behind it. `crit` is the total critical chance stat, including Surgical's share at the current stacks, which the mod takes out. Then, at every aimed shot, the game's own chance at the moment it rolls:
+
+```text
+[Perfect Thrust] ADS crit: weapon_trait_bespoke_bolter_p1_crit_chance_based_on_aim_time +0.100 per step, shot action_shoot_zoomed handling +0.050, base 0.100
+[Perfect Thrust] ADS 100% crit reached from 6/10 steps (1.20s): base 0.100, crit 0.250 (Surgical 0.000 at 0/10), ranged 0.000, handling +0.050, convert 0.00
+[Perfect Thrust] ADS crit roll (action_shoot_zoomed) at 7/10 steps: game chance 1.0000, rounded 1.00, crit=true; marker from 6/10 (reached)
+```
+
+The roll line is written only with `Debug output` on. The first time it is turned on, the mod starts observing the game's shot actions, and it keeps doing so until the game restarts. Fire one stack before the marker and the rounded chance stays below 1.00; from the marker on it is 1.00. Instead of `reached`, the marker line can say:
+
+* `only at READY from 10/10 steps` (100 % comes with the last stack; the stats follow),
+* `unreachable, 0.950 at 10/10 steps` (the highest chance it reaches; the stats follow),
+* `guaranteed by a keyword`, `prevented by a keyword` or `stats unavailable`, with no stack or stats.
+
+`ADS 100% crit marker unavailable` means the aim shows no marker, followed by the reason.
+
 An aim with a weapon that has no aiming blessing logs a single `ADS slot_secondary: no aiming blessing` line. The end reason is `left ADS`, `ADS restarted` (a new aim began before the previous end was seen, for example while a Shotpistol & Shield bash held the ring), `weapon switched`, `player unit changed`, `spectating` (the aim, or a melee charge, was still open when you started watching a teammate after dying) or `timing unavailable` (the aim's start or last shot time could not be read; not expected with the current game). A blessing whose interval or step count cannot be read logs `<buff> skipped: its interval or step count could not be resolved`.
 
 ## Limitations
@@ -298,6 +382,11 @@ An aim with a weapon that has no aiming blessing logs a single `ADS slot_seconda
 * **Only effects that stack from the windup trigger are detected.** An effect that builds while charging in some other way, or has no child buff with a stack limit, is not recognised. At most four effects are tracked per charge.
 * **Ranged charging is not covered.** Plasma guns, force staves and other charged ranged weapons use a separate charge mechanic that the game's own crosshair already displays. Of the ranged blessings, only Surgical and Pinpointing Target, which build stacks over aim time, are tracked.
 * **The Grenadier Gauntlet keeps its stacks briefly after a shot.** Its Pinpointing Target holds the stacks from before the shot for 0.8 s, so the grenade in flight keeps them, and then continues as if it had restarted at the shot. The ring restarts at the shot, which is when the stacks for the next shot start building; READY comes at the same moment as the game's maximum.
+* **The 100 % critical chance marker is a prediction from your client.** It uses the buffs your client knows about at that moment. Buffs that the server grants or removes reach your client about one ping later, and a timed buff that has run out keeps counting until its removal arrives, so after such a change the marker can be briefly early or late. In solo play there is no such delay.
+    * **Weapons Specialist** (Veteran): once you fire, the server drops the ranged critical chance bonus, but your client keeps counting it. So the marker can be early after the first shot.
+    * **True Aim** (Psyker): the guaranteed critical hit is used up by a shot, but the client only learns of that late. After an aimed shot uses it, the marker therefore stops trusting the guarantee until it has gone, even if you stop aiming and aim again. A shot fired without aiming is not seen. If you aim right after such a shot, the marker can stay at the start of the ring for about one ping.
+    * **Not shown:** random critical hits, such as Leadbelcher procs with **Good Shootin'** (Ogryn). Neither are effects the game decides only while the shot is fired.
+* **The critical chance marker updates once per game step** (about every 19 ms). In the step in which you start aiming or fire, it keeps its previous position, as the game's buff totals for that step were added up before.
 * **Pinpointing Target pauses during a shot's own start.** On the server its stacks freeze from the start of a shot until the shot fires, which on most weapons is the same moment. The ring keeps counting during that short gap and restarts when the shot fires.
 * **The smooth style borrows a game resource.** The filled part of a smooth ring is drawn with the game's own radial bar material, the one the weapon charge counters use, through the HUD's drawing mask, so it keeps your exact colors. The first time a ring is set to `Smooth`, the mod loads that material's small HUD package and keeps it loaded; until it has loaded, and if a game update ever removes the material, the ring is drawn segmented. The drawing mask is shared by everything on screen: another mod drawing masked text where the band is could show through it, and another mod writing to the mask close around the ring could make the ring's fill color appear there.
 * **No Custom HUD integration.** Position the ring with the offset settings.

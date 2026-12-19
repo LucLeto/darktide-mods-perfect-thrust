@@ -30,7 +30,7 @@ With `Display` set to `READY only` the ring stays hidden while charging, includi
 
 The rings only show your own charges and aims; while you spectate a teammate they stay hidden, and they return once you are rescued or respawn.
 
-`Ring style` sets how a ring is drawn, separately for the melee and the aiming ring. `Segmented` (the default) draws the 48 small squares described above. `Smooth` draws a continuous band instead, its filled part anti-aliased, which stays easy to read at low resolutions and on low graphics settings: the filled part reaches exactly as far as the charge, the rest of the circle shows the unfilled color, the READY pulse briefly thickens the band, and the auto-release marker is a short tick across it. States, colors, sizes, positions and timing are the same in both styles.
+`Ring style` sets how a ring is drawn, separately for the melee and the aiming ring. `Segmented` (the default) draws the 48 small squares described above. `Smooth` draws a continuous band instead, its filled part anti-aliased, which stays easy to read at low resolutions and on low graphics settings: the filled part reaches exactly as far as the charge, the rest of the circle shows the unfilled color, the READY pulse briefly thickens the band, and the auto-release marker and the [100 % critical chance marker](#100--critical-chance-marker) are short ticks across it. States, colors, sizes, positions and timing are the same in both styles.
 
 ## What it tracks
 
@@ -153,6 +153,7 @@ Values are taken from the game's blessing definitions and kuli's guides; the mod
 | State | Ring |
 | --- | --- |
 | Aiming, stacks building | Amber segments fill clockwise from the top, reaching each stack exactly when the game grants it |
+| With Surgical, before and at READY | One larger cyan segment marks the stack from which your next aimed shot is a certain critical hit (see [100 % critical chance marker](#100--critical-chance-marker)) |
 | READY - every aiming blessing on the weapon is at its maximum | Fully green, with a brief pulse; it stays green while you keep aiming |
 | Shot fired while still aiming | The ring starts over from empty, as the stacks do, and pulses again at the next READY |
 | Stopped aiming, reloaded, switched weapons, staggered, pushed with the Shotpistol & Shield, downed | Hidden immediately |
@@ -290,19 +291,21 @@ The two rings are set independently; changing one never changes the other.
 
 | Setting | Default | Range / options |
 | --- | --- | --- |
-| Debug output | Off | Writes charge and aim state transitions to the game's log file (see [Debug output](#debug-output)) |
+| Debug output | Off | Writes charge and aim state transitions, and with the critical chance marker the game's own critical chance at each aimed shot, to the game's log file (see [Debug output](#debug-output)) |
 
 The ring scales with your resolution like the game's own crosshair and ignores the HUD scale option. Disabling the mod through the standard mod toggle hides the ring and stops all tracking.
 
 ### Colors
 
-Each ring state has its own color picker with an alpha channel, so color and opacity are set per state, separately for the melee and the aiming ring. Alpha runs from 0 (invisible) to 255 (fully opaque); by default the unfilled segments are faint (80), the charging (235) and heavy attack available (229) segments nearly opaque and READY fully opaque (255).
+Each ring state has its own color picker with an alpha channel, so color and opacity are set per state, separately for the melee and the aiming ring. Alpha runs from 0 (invisible) to 255 (fully opaque); by default the unfilled segments are faint (80), the charging (235) and heavy attack available (229) segments nearly opaque, and READY and both markers fully opaque (255).
 
 `READY pulse color` is used only while the existing READY pulse runs, the 0.25-second enlargement of the segments when READY is first reached; the ring then switches to `READY color` for as long as you keep charging. With `READY pulse` off, the ring turns to `READY color` immediately and the pulse color is never shown. Because the pulse color defaults to the READY color, the pulse only changes the segment size unless you pick a different color. The pulse at the start of the lime phase keeps `Heavy attack available color`.
 
 `Auto-release marker color` paints the single segment of the [auto-release marker](#auto-release-marker) that travels around the READY ring, also while the READY pulse runs. Its size is `Auto-release marker size` times `Ring thickness`, twice the other segments by default. With `Show auto-release clock marker` off it is never shown.
 
-With `Ring style` set to `Smooth` the same colors fill the band instead of the segments: the filled part in the charging, heavy attack available, READY or READY pulse color, the rest of the circle in the unfilled color, and the auto-release marker's tick, as wide as the band and `Auto-release marker size` times as long, in the marker color.
+`Critical chance marker color` paints the one segment of the [100 % critical chance marker](#100--critical-chance-marker) on the aiming ring, before READY and on the READY ring, also while the READY pulse runs. Its size is `Critical chance marker size` times `Ring thickness`, 1.5 times the other segments by default. With `Show 100% critical chance marker` off it is never shown.
+
+With `Ring style` set to `Smooth` the same colors fill the band instead of the segments: the filled part in the charging, heavy attack available, READY or READY pulse color, the rest of the circle in the unfilled color, and each marker's tick, as wide as the band and its marker size times as long, in its marker color.
 
 Color changes apply immediately, without reloading. Resetting a color setting restores the default listed above.
 
@@ -400,4 +403,4 @@ Blessing, talent and weapon names and values are taken from the excellent guides
 * [\[1.14.x\] Ogryn Talents & Mechanics](https://steamcommunity.com/sharedfiles/filedetails/?id=3094034467)
 * [\[1.14.x\] Ranged Weapon Blessings & Mechanics](https://steamcommunity.com/sharedfiles/filedetails/?id=3293278399)
 
-Tracking of the aiming blessings was requested by [Rymdkapsel](https://next.nexusmods.com/profile/Rymdkapsel) on [Nexus Mods](https://www.nexusmods.com/warhammer40kdarktide/mods/1402?tab=posts).
+Tracking of the aiming blessings was requested by [Rymdkapsel](https://next.nexusmods.com/profile/Rymdkapsel) on [Nexus Mods](https://www.nexusmods.com/warhammer40kdarktide/mods/1402?tab=posts), and the 100 % critical chance marker by [BallisticBullet](https://next.nexusmods.com/profile/BallisticBullet).
